@@ -13,6 +13,10 @@ resource "aws_instance" "jenkins_master" {
   tags = merge(var.tags, {
     Name = "jenkins-master"
   })
+
+  lifecycle {
+    ignore_changes = all
+  }
 }
 
 ############################
@@ -196,4 +200,5 @@ resource "aws_iam_role_policy_attachment" "jenkins_agent_eks_access" {
 resource "aws_iam_role_policy_attachment" "jenkins_agent_ecr_full_access" {
   role       = aws_iam_role.jenkins_agent_eks_role.name
   policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryFullAccess"
-} 
+}
+

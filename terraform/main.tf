@@ -54,7 +54,7 @@ module "jenkins" {
   certificate_arn     = var.jenkins_acm_cert_arn
   eks_policy_arn      = module.networking.eks_read_only_policy_arn
   region              = var.region
-  cluster_name        = module.eks.cluster_name
+  cluster_name        = "${var.project_name}-eks"
 
   tags = var.tags
 }
@@ -69,7 +69,7 @@ module "bastion" {
   eks_policy_arn = module.networking.eks_read_only_policy_arn
   ssh_key_name  = aws_key_pair.generated_key.key_name
   region         = var.region
-  cluster_name   = module.eks.cluster_name
+  cluster_name   = "${var.project_name}-eks"
 
   tags = var.tags
 }

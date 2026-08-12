@@ -28,25 +28,25 @@ variable "tags" {
 variable "jenkins_master_ami" {
   description = "AMI ID to use for Jenkins master EC2 instance"
   type        = string
-  default     = "ami-0f918f7e67a3323f0"
+  default     = "ami-01a00762f46d584a1"
 }
 
 variable "jenkins_worker_ami" {
   description = "AMI ID to use for Jenkins worker EC2 instance"
   type        = string
-  default     = "ami-0f918f7e67a3323f0"
+  default     = "ami-01a00762f46d584a1"
 }
 
 variable "jenkins_acm_cert_arn" {
   description = "Existing ACM certificate ARN for Jenkins ALB"
   type        = string
-  default     = "arn:aws:acm:ap-south-1:879381264703:certificate/3f86f23b-ac0c-4bf2-9b4c-946e9517ccd6"
+  default     = "arn:aws:acm:ap-south-1:070797855002:certificate/1b1ab1c4-6df7-402d-8a81-a2d700fd50ee"
 }
 
 variable "bastion_ami" {
   description = "AMI to use for the bastion host"
   type        = string
-  default     = "ami-0f918f7e67a3323f0"
+  default     = "ami-01a00762f46d584a1"
 }
 
 variable "bastion_ssh_key_name" {

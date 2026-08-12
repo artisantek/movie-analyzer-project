@@ -40,7 +40,7 @@ variable "master_ami_id" {
 
 variable "worker_instance_type" {
   type    = string
-  default = "t3.large"
+  default = "t3.medium"
 }
 
 variable "worker_ami_id" {

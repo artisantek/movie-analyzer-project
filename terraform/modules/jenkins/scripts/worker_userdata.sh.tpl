@@ -3,7 +3,7 @@ set -euxo pipefail
 
 # Install Java
 apt-get update
-apt-get install -y openjdk-17-jre
+apt-get install -y openjdk-21-jre
 
 # Install Docker
 apt-get install -y docker.io
@@ -21,10 +21,6 @@ wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dear
 echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb $(lsb_release -sc) main" | tee /etc/apt/sources.list.d/trivy.list
 apt-get update
 apt-get install -y trivy
-
-# Install Snyk
-curl --create-dirs -fsSL https://static.snyk.io/cli/latest/snyk-linux -o /usr/local/bin/snyk
-chmod +x /usr/local/bin/snyk
 
 # Install kubectl
 KUBECTL_VERSION=$(curl -L -s https://dl.k8s.io/release/stable.txt)

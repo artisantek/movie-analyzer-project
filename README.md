@@ -7,7 +7,9 @@ This repository contains the source code and infrastructure configuration files 
 The repository is organized into the following main folders:
 
 1. **Terraform**: Contains Terraform configuration files to set up the required infrastructure, including EKS (Elastic Kubernetes Service), Jenkins Master, Jenkins Agent, RDS and Networking
-3. **movie-analyzer-app**: Contains the source code of Movie Analyzer application along with Helm charts and other related files.
+2. **Database Scripts & Instructions**: Contains the instructions for RDS setup, Helm configurations and related information.
+
+*Note:* The source code, Helm charts, and Jenkins pipelines for the applications are maintained in their respective separate repositories (`project-movie-analyzer-backend`, `project-movie-analyzer-frontend`, and `project-movie-analyzer-model`).
 
 ## Prerequisites
 
@@ -15,7 +17,6 @@ Before proceeding with the project, ensure that you have the following prerequis
 
 - AWS Account and Access Keys
 - Terraform installed
-- Snyk Account
 
 ## Getting Started
 
@@ -51,7 +52,6 @@ http://<jenkins-master-public-url>
 Jenkins requires the setup of several credentials to facilitate CI/CD processes:
 
 - **githubCred**: Contains GitHub username and Git Token.
-- **snykCred**: Contains Snyk Auth Token.
 - **sonarToken**: Contains SonarQube Token.
 
 Navigate to **Jenkins Dashboard** > **Manage Jenkins** > **Manage Credentials** to add these credentials.

@@ -7,7 +7,7 @@ variable "db_name" {
 variable "engine_version" {
   description = "PostgreSQL engine version"
   type        = string
-  default     = "15.10"
+  default     = "15.18"
 }
 
 variable "vpc_id" {
