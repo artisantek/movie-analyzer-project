@@ -1,125 +1,98 @@
 # Movie Analyzer Application DevOps Project
 
-This repository contains the source code and infrastructure configuration files for the Tetris Application DevOps Project. The project aims to demonstrate the end-to-end Continuous Integration and Continuous Deployment (CI/CD) pipeline for the Tetris game application.
+This repository contains the infrastructure configuration files and documentation for the **Movie Analyzer** project. The project demonstrates an end-to-end Continuous Integration and Continuous Deployment (CI/CD) pipeline for a full-stack microservices application using Terraform, Jenkins, Helm, AWS EKS, and AWS RDS.
 
-## Repository Structure
+## 🏗️ Architecture Overview
 
-The repository is organized into the following main folders:
+The application is split into three microservices that connect to an AWS RDS PostgreSQL database.
 
-1. **Terraform**: Contains Terraform configuration files to set up the required infrastructure, including EKS (Elastic Kubernetes Service), Jenkins Master, Jenkins Agent, RDS and Networking
-2. **Database Scripts & Instructions**: Contains the instructions for RDS setup, Helm configurations and related information.
+<img src="docs/movie-analyzer-rds-dark.png" alt="Movie Analyzer Architecture" width="1000"/>
 
-*Note:* The source code, Helm charts, and Jenkins pipelines for the applications are maintained in their respective separate repositories (`project-movie-analyzer-backend`, `project-movie-analyzer-frontend`, and `project-movie-analyzer-model`).
+### Application Repositories
+The application code, Dockerfiles, and Helm charts are maintained in their respective separate repositories:
+- 🎨 **Frontend (React)**: [project-movie-analyzer-frontend](https://github.com/artisantek/project-movie-analyzer-frontend)
+- ⚙️ **Backend (Spring Boot)**: [project-movie-analyzer-backend](https://github.com/artisantek/project-movie-analyzer-backend)
+- 🤖 **Model (Python/Flask)**: [project-movie-analyzer-model](https://github.com/artisantek/project-movie-analyzer-model)
 
-## Prerequisites
+---
 
-Before proceeding with the project, ensure that you have the following prerequisites:
+## ☁️ Infrastructure Provisioning (Terraform)
 
-- AWS Account and Access Keys
-- Terraform installed
+Terraform automates the creation and management of your AWS infrastructure (EKS, Jenkins Master, Jenkins Agent, Bastion, Networking, and RDS).
 
-## Getting Started
+1. Ensure you have your AWS CLI credentials configured locally.
+2. Navigate to the `terraform/` folder.
+3. Apply the infrastructure:
+   ```bash
+   cd terraform
+   terraform init
+   terraform plan
+   terraform apply -auto-approve
+   ```
+*(Note: Ensure the respective Terraform modules in `main.tf` are enabled or disabled depending on whether you are provisioning from scratch.)*
 
-Follow these steps to set up the project:
+---
 
-## Terraform
+## 🗄️ AWS RDS Database Setup
 
-Terraform is used to automate the creation and management of infrastructure as code. It supports multiple providers such as AWS, Google Cloud, Azure, etc.
+This project uses **AWS RDS PostgreSQL 15.x** for production-grade persistence.
 
-### Configuration Steps:
+### 1. Database Configuration
+If provisioned manually or via Terraform, ensure:
+- Instance identifier: `movie-analyzer-db`
+- Master username: `postgres`
+- Initial database name: `moviereviews`
+- Port: `5432`
 
-1. Configure AWS credentials using AWS CLI.
-2. Navigate to each folder to create resources:
-   - `terraform init` - Initialize the directory.
-   - `terraform plan` - Display the execution plan.
-   - `terraform apply` - Apply the configuration.
+### 2. Initialize Database Schema
+Once your RDS instance is created, get the endpoint (e.g., `movie-analyzer-db.xxxxx.region.rds.amazonaws.com`) and run the initialization script provided in this repository.
 
-## Jenkins
+```bash
+# Connect using psql
+psql -h YOUR_RDS_ENDPOINT -U postgres -d moviereviews
 
-Jenkins is an open-source automation server that enables developers around the world to reliably build, test, and deploy their software. It offers hundreds of plugins to support building, deploying, and automating any project.
-
-### Accessing Jenkins
-
-Access the Jenkins server using the following URL: 
+# Run the initialization script
+\i database_scripts/init.sql
 ```
-http://<jenkins-master-public-url>
-```
 
-## Jenkins Configuration
+---
+
+## 🚀 Jenkins CI/CD Setup
+
+Jenkins manages the Multibranch Pipelines for all three microservices. It automates testing, security scanning (Trivy/SonarQube), Docker builds, and Helm deployments to `dev`, `qa`, and `prod` namespaces.
 
 ### 1. Credentials
+Navigate to **Manage Jenkins** > **Credentials** to add:
+- `githubCred`: Username with Password (contains GitHub username and Git Token)
+- `sonarToken`: Secret text (contains SonarQube Token)
 
-Jenkins requires the setup of several credentials to facilitate CI/CD processes:
+### 2. Required Plugins
+Ensure the following plugins are installed via **Manage Jenkins** > **Plugins**:
+- **SonarQube Scanner**
+- **GitHub Branch Source**
+- **Multibranch Scan Webhook Trigger**
 
-- **githubCred**: Contains GitHub username and Git Token.
-- **sonarToken**: Contains SonarQube Token.
-
-Navigate to **Jenkins Dashboard** > **Manage Jenkins** > **Manage Credentials** to add these credentials.
-
-### 2. Jenkins Agent
-
-Connect the Jenkins Agent created via Terraform to the Jenkins Master. This setup involves configuring the agent in **Manage Nodes and Clouds** in the Jenkins settings.
-
-### 3. Plugins
-
-Install essential Jenkins plugins:
-
-- **Sonar Scanner**: For SonarQube integration and code quality checks.
-- **Blue Ocean** (Optional): For enhanced CI/CD pipeline visualization.
-- **Multibranch Scan Webhook Trigger**: For Jenkins Webhook Trigger for Multi Branch Pipeline.
-
-Navigate to **Manage Jenkins** > **Manage Plugins** to install these.
-
-### 4. Shared Libraries
-
-Configure Jenkins to use shared libraries for pipeline scripts:
-
-- Go to **Manage Jenkins** > **System Configuration** > **Configure System**.
-- Under **Global Pipeline Libraries**, add the library with the repository URL: https://github.com/artisantek/jenkins-sharedlibraries
-
-
-### 5. SonarQube Integration
-
-SonarQube is a static code analysis tool that helps in identifying bugs, vulnerabilities, and code smells in your source code.
-
-#### Configuration Steps:
-
-- Connect to the SonarQube server running in the container at: 
-```
-http://<jenkins-agent-public-url>
-```
-
-Initial credentials are `admin` for both username and password.
-
-##### Generate Sonar Token:
-- Navigate to **Administration** > **Security** > **Users**.
-- Update tokens and add this token as a credential in Jenkins.
-
-##### Quality Gate Configuration:
-- Go to **Administration** > **Configuration** > **Webhook**.
-- Create a webhook with the URL:
-  ```
-  http://<jenkins-public-url>/sonarqube-webhook/
-  ```
-
-##### SonarQube Scanner Installation:
-- Navigate to **Manage Jenkins** > **Global Tool Configuration**.
-- Click on **Add SonarQube Scanner** and configure with:
-  - Name: `sonar-scanner`
-  - **Install Automatically**
-
-##### Integrate SonarQube Server:
-- Navigate to **Manage Jenkins** > **Configure System** > **SonarQube Servers**.
-- Click on **add SonarQube** and configure with:
+### 3. SonarQube Scanner Configuration
+- Navigate to **Manage Jenkins** > **Tools**.
+- Under **SonarQube Scanner**, add an installation named `sonar-scanner` and select **Install Automatically**.
+- Under **Manage Jenkins** > **System**, configure **SonarQube Servers**:
   - Name: `sonar-server`
-  - Server URL: `http://<jenkins-agent-public-url>`
-  - Server Authentication Token: `sonarToken Cred`
+  - URL: `http://<jenkins-agent-public-url>:9000`
+  - Token: `sonarToken`
 
-### 6. Multi-Branch Pipeline
+### 4. Multibranch Pipeline Jobs
+Create two separate **Multibranch Pipeline** jobs for *each* microservice repository:
 
-Set up a Multi-Branch Pipeline to automatically build branches and pull requests:
+**PR Pipeline (Quality Gate)**:
+- Branch Sources > GitHub (Discover Pull Requests: *Merging the PR with the target*)
+- Build Configuration > Script Path: `Jenkinsfile.pr`
+- Trigger: Configure Multibranch Webhook (e.g., `token=pr-trigger`)
 
-- Navigate to **Jenkins Dashboard** > **New Item**.
-- Select **Multibranch Pipeline** and configure source repository and branch discovery behaviors.
+**Deployment Pipeline**:
+- Branch Sources > GitHub (Discover Branches)
+- Build Configuration > Script Path: `Jenkinsfile`
+- Trigger: Configure Multibranch Webhook (e.g., `token=deploy-trigger`)
 
-
+### 5. Webhooks
+In each GitHub repository, set up webhooks pointing to your Jenkins server:
+`http://<jenkins-public-url>/multibranch-webhook-trigger/invoke?token=<your-token>`
