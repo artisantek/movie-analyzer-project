@@ -96,12 +96,15 @@ Under **Manage Jenkins** > **System** > **Global Pipeline Libraries**, add:
 - **Default version**: `movie-reviews`
 - **Retrieval method**: Modern SCM → Git → `https://github.com/artisantek/jenkins-sharedlibraries.git`
 
-### 5. SonarQube Scanner Configuration
+### 5. SonarQube Scanner & Webhook Configuration
 - Under **Manage Jenkins** > **Tools** > **SonarQube Scanner**, add an installation named `sonar-scanner` (**Install Automatically**).
 - Under **Manage Jenkins** > **System** > **SonarQube Servers**:
   - Name: `sonar-server`
-  - URL: `https://<sonarqube_alb_dns_name>` (or custom domain)
+  - URL: `https://<sonarqube_alb_dns_name>` (or `https://<your-sonar-domain>` — include `https://`)
   - Token: `sonarToken`
+- In SonarQube under **Administration** > **Configuration** > **Webhooks**, create a webhook (required for `waitForQualityGate` in `Jenkinsfile.pr`):
+  - Name: `jenkins`
+  - URL: `https://<jenkins-domain-or-alb-url>/sonarqube-webhook/`
 
 ### 6. Multibranch Pipeline Jobs (Per Microservice)
 Create two **Multibranch Pipeline** jobs for *each* microservice repository:
