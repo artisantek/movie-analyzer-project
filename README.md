@@ -107,14 +107,21 @@ Under **Manage Jenkins** > **System** > **Global Pipeline Libraries**, add:
 Create two **Multibranch Pipeline** jobs for *each* microservice repository:
 
 **PR Pipeline (Quality Gate)**:
-- Branch Sources > GitHub (Discover Pull Requests: *Merging the PR with the target*)
-- Build Configuration > Script Path: `Jenkinsfile.pr`
-- Trigger: Multibranch Webhook (e.g., `token=pr-trigger`)
+- **Branch Sources > GitHub > Behaviors**:
+  - **Remove (`×`)**: `Discover branches`
+  - **Keep**: `Discover pull requests from origin` → Strategy: `Merging the pull request with the current target branch revision`
+  - **Remove (`×`)**: `Discover pull requests from forks` *(unless external fork PRs are needed)*
+- **Build Configuration > Script Path**: `Jenkinsfile.pr`
+- **Trigger**: Multibranch Webhook (e.g., `token=pr-trigger`)
 
 **Deployment Pipeline**:
-- Branch Sources > GitHub (Discover Branches: `dev`, `staging`, `master`)
-- Build Configuration > Script Path: `Jenkinsfile`
-- Trigger: Multibranch Webhook (e.g., `token=deploy-trigger`)
+- **Branch Sources > GitHub > Behaviors**:
+  - **Keep**: `Discover branches` → Strategy: `All branches` *(avoids hiding `dev`/`staging` when they have open PRs)*
+  - **Remove (`×`)**: `Discover pull requests from origin`
+  - **Remove (`×`)**: `Discover pull requests from forks`
+  - **Add**: `Filter by name (with regular expression)` → `^(dev|staging|master)$`
+- **Build Configuration > Script Path**: `Jenkinsfile`
+- **Trigger**: Multibranch Webhook (e.g., `token=deploy-trigger`)
 
 ### 7. Production Blue-Green Jobs (One-Time Setup)
 In `prod`, deployments use Blue-Green (`blue`/`green` slots in `helm/values/PROD.yaml`). See [jenkins/README.md](jenkins/README.md) for full job configuration and release runbook details:
