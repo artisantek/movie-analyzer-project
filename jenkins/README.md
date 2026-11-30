@@ -10,12 +10,12 @@ Centralized Jenkins pipelines for Blue-Green cutover, rollback, and cleanup in t
 
 ## Jenkins Jobs (One-Time Setup)
 
-Create two **Pipeline** jobs (from SCM: `https://github.com/artisantek/movie-analyzer-project.git`, branch `*/master`) restricted via Jenkins RBAC:
+Create two **Pipeline** jobs in Jenkins (**New Item > Pipeline** → **Definition**: `Pipeline script from SCM` → **SCM**: `Git` → **Repository URL**: `https://github.com/artisantek/movie-analyzer-project.git`, **Credentials**: `githubCred`, **Branch Specifier**: `*/master`, no automatic triggers, restricted via RBAC):
 
 | Job | Script Path | Parameters | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Prod Cutover / Rollback** | `jenkins/Jenkinsfile.prod-cutover` | `SERVICE` (`all` or service release), `ACTION` (`cutover` \| `rollback`) | Switches `activeSlot` (`Model` → `Backend` → `Frontend` when `all`), or runs `helm rollback`. |
-| **Prod Cleanup** | `jenkins/Jenkinsfile.prod-cleanup` | `SERVICE` (`all` or service release) | Scales the old inactive slot down to `replicas=0` after the bake window. |
+| **prod-cutover** | `jenkins/Jenkinsfile.prod-cutover` | `SERVICE` (`all` or service release), `ACTION` (`cutover` \| `rollback`) | Switches `activeSlot` (`Model` → `Backend` → `Frontend` when `all`), or runs `helm rollback`. |
+| **prod-cleanup** | `jenkins/Jenkinsfile.prod-cleanup` | `SERVICE` (`all` or service release) | Scales the old inactive slot down to `replicas=0` after the bake window. |
 
 ---
 

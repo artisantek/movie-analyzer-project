@@ -127,10 +127,20 @@ Create two **Multibranch Pipeline** jobs for *each* microservice repository:
 - **Trigger**: Multibranch Webhook (e.g., `token=deploy-trigger`)
 
 ### 7. Production Blue-Green Jobs (One-Time Setup)
-In `prod`, deployments use Blue-Green (`blue`/`green` slots in `helm/values/PROD.yaml`). See [jenkins/README.md](jenkins/README.md) for full job configuration and release runbook details:
-1. **Deploy Inactive Slot (Manual)**: Merging to `master` builds and pushes the image to ECR but skips `prod` deployment. To deploy to the inactive slot in `prod`, trigger the `master` branch job manually via **Build with Parameters** with `DEPLOY_TO_PROD = true`.
-2. **Cutover / Rollback Job**: Create one **Pipeline** job pointing to this repository (`jenkins/Jenkinsfile.prod-cutover`, RBAC-restricted). Select `SERVICE` (`all` or individual release) and `ACTION` (`cutover` to switch traffic to the inactive slot, or `rollback` to revert via `helm rollback`).
-3. **Cleanup Job**: Create one **Pipeline** job pointing to this repository (`jenkins/Jenkinsfile.prod-cleanup`) to scale the old inactive slot down to `replicas=0` after the bake window.
+In `prod`, deployments use Blue-Green (`blue`/`green` slots in `helm/values/PROD.yaml`). See [jenkins/README.md](jenkins/README.md) for the release runbook:
+
+1. **Deploy Inactive Slot (Manual)**: Merging to `master` builds and pushes the image to ECR without deploying to `prod`. To deploy to the inactive slot, open the microservice's Deployment Pipeline → `master` → **Build with Parameters** → `DEPLOY_TO_PROD = true`.
+2. **Prod Cutover / Rollback Job**:
+   - **New Item** → Name: `prod-cutover` → Type: **Pipeline**
+   - **Pipeline > Definition**: `Pipeline script from SCM` → **SCM**: `Git`
+   - **Repository URL**: `https://github.com/artisantek/movie-analyzer-project.git` (Credentials: `githubCred`)
+   - **Branch Specifier**: `*/master`
+   - **Script Path**: `jenkins/Jenkinsfile.prod-cutover`
+   - *(Leave build triggers unchecked — manual execution only, restricted via Jenkins RBAC)*
+3. **Prod Cleanup Job**:
+   - **New Item** → Name: `prod-cleanup` → Type: **Pipeline**
+   - Same Git settings (`https://github.com/artisantek/movie-analyzer-project.git`, Credentials: `githubCred`, Branch: `*/master`)
+   - **Script Path**: `jenkins/Jenkinsfile.prod-cleanup`
 
 ### 8. Webhooks
 In each microservice GitHub repository, point webhooks to your Jenkins ALB URL:
