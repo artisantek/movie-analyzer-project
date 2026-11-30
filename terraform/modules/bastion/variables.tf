@@ -23,11 +23,6 @@ variable "tags" {
   default = {}
 }
 
-variable "eks_policy_arn" {
-  description = "ARN of the IAM policy to attach for EKS access"
-  type        = string
-}
-
 variable "ssh_key_name" {
   description = "Name of an existing EC2 KeyPair to enable SSH access to the bastion."
   type        = string

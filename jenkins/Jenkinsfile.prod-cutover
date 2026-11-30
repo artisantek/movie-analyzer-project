@@ -1,0 +1,46 @@
+@Library('sharedlibrary')_
+
+pipeline {
+    agent {
+        label 'agent'
+    }
+
+    parameters {
+        choice(
+            name: 'SERVICE',
+            choices: ['all', 'movie-analyzer-frontend', 'movie-analyzer-backend', 'movie-analyzer-model'],
+            description: 'Service to cut over or roll back'
+        )
+        choice(
+            name: 'ACTION',
+            choices: ['cutover', 'rollback'],
+            description: 'Action to perform in prod'
+        )
+    }
+
+    stages {
+        stage('Model') {
+            when { expression { params.SERVICE in ['all', 'movie-analyzer-model'] } }
+            steps {
+                dir('model') { gitCheckout('https://github.com/artisantek/project-movie-analyzer-model.git', 'master', 'githubCred') }
+                kubernetesEKSHelmBlueGreenCutover('movie-analyzer-model', 'prod', params.ACTION, 'model/helm')
+            }
+        }
+
+        stage('Backend') {
+            when { expression { params.SERVICE in ['all', 'movie-analyzer-backend'] } }
+            steps {
+                dir('backend') { gitCheckout('https://github.com/artisantek/project-movie-analyzer-backend.git', 'master', 'githubCred') }
+                kubernetesEKSHelmBlueGreenCutover('movie-analyzer-backend', 'prod', params.ACTION, 'backend/helm')
+            }
+        }
+
+        stage('Frontend') {
+            when { expression { params.SERVICE in ['all', 'movie-analyzer-frontend'] } }
+            steps {
+                dir('frontend') { gitCheckout('https://github.com/artisantek/project-movie-analyzer-frontend.git', 'master', 'githubCred') }
+                kubernetesEKSHelmBlueGreenCutover('movie-analyzer-frontend', 'prod', params.ACTION, 'frontend/helm')
+            }
+        }
+    }
+}

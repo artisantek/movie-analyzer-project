@@ -22,13 +22,13 @@ variable "tags" {
 variable "kubernetes_version" {
   description = "EKS Kubernetes version"
   type        = string
-  default     = "1.33"
+  default     = "1.35"
 }
 
 variable "node_instance_type" {
   description = "EC2 instance type for node group"
   type        = string
-  default     = "t2.medium"
+  default     = "t3.medium"
 }
 
 variable "desired_capacity" {
@@ -37,26 +37,10 @@ variable "desired_capacity" {
   default     = 2
 }
 
-variable "vpc_id" {
-  description = "VPC ID where ALB controller operates"
-  type        = string
-}
-
-variable "region" {
-  description = "AWS region"
-  type        = string
-}
-
-variable "bastion_role_arn" {
-  description = "ARN of an IAM role to grant EKS access"
-  type        = string
-  default     = null
-}
-
-variable "jenkins_agent_role_arn" {
-  description = "ARN of the Jenkins agent IAM role to grant EKS access"
-  type        = string
-  default     = null
+variable "admin_role_arns" {
+  description = "Map of logical names to IAM role ARNs to grant EKS cluster admin access (keys must be statically known at plan time)"
+  type        = map(string)
+  default     = {}
 }
 
 variable "ssh_key_name" {
@@ -75,4 +59,8 @@ variable "jenkins_agent_sg_id" {
   type        = string
 }
 
-// Note: region and vpc_id variables are no longer required for EKS module (moved to ALB controller). 
+variable "public_access_cidrs" {
+  description = "List of CIDR blocks allowed to access the EKS public API endpoint."
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+} 

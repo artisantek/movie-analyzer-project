@@ -8,24 +8,23 @@ resource "aws_eks_cluster" "cluster" {
   version  = var.kubernetes_version
 
   vpc_config {
-    subnet_ids = var.subnet_ids
-    security_group_ids = [var.eks_nodes_sg_id]
-
+    subnet_ids              = var.subnet_ids
     endpoint_private_access = true
-    endpoint_public_access  = true # will be restricted by security group CIDRs later
+    endpoint_public_access  = length(var.public_access_cidrs) > 0
+    public_access_cidrs     = var.public_access_cidrs
   }
 
+  access_config {
+    authentication_mode                         = "API"
+    bootstrap_cluster_creator_admin_permissions = true
+  }
+
+  depends_on = [
+    aws_iam_role_policy_attachment.eks_cluster_AmazonEKSClusterPolicy,
+    aws_iam_role_policy_attachment.eks_cluster_AmazonEKSServicePolicy,
+  ]
+
   tags = var.tags
-}
-
-# Fetch cluster details for providers
-
-data "aws_eks_cluster" "cluster" {
-  name = aws_eks_cluster.cluster.name
-}
-
-data "aws_eks_cluster_auth" "cluster_auth" {
-  name = aws_eks_cluster.cluster.name
 }
 
 resource "aws_security_group_rule" "bastion_to_cluster" {
@@ -46,4 +45,4 @@ resource "aws_security_group_rule" "jenkins_agent_to_cluster" {
   source_security_group_id = var.jenkins_agent_sg_id
   security_group_id        = aws_eks_cluster.cluster.vpc_config[0].cluster_security_group_id
   description              = "Allow Jenkins agent to access the EKS cluster API"
-} 
+}

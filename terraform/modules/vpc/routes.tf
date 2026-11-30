@@ -23,13 +23,13 @@ resource "aws_route_table_association" "public" {
 
 # Private route tables: 0.0.0.0/0 via NAT
 resource "aws_route_table" "private" {
-  for_each = aws_nat_gateway.nat
+  for_each = aws_subnet.private
 
   vpc_id = aws_vpc.this.id
 
   route {
     cidr_block     = "0.0.0.0/0"
-    nat_gateway_id = each.value.id
+    nat_gateway_id = var.single_nat_gateway ? aws_nat_gateway.nat["0"].id : aws_nat_gateway.nat[each.key].id
   }
 
   tags = merge(var.tags, { Name = "${var.name}-private-rt-${each.key}" })

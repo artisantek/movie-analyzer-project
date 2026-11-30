@@ -20,12 +20,18 @@ resource "aws_eks_node_group" "default" {
     for_each = var.ssh_key_name != null ? [1] : []
     content {
       ec2_ssh_key               = var.ssh_key_name
-      source_security_group_ids = [var.eks_nodes_sg_id]
+      source_security_group_ids = [var.eks_nodes_sg_id, var.bastion_sg_id]
     }
   }
 
   tags = merge(var.tags, {
-    "k8s.io/cluster-autoscaler/enabled" = "true"
+    "k8s.io/cluster-autoscaler/enabled"             = "true"
     "k8s.io/cluster-autoscaler/${var.cluster_name}" = "owned"
   })
+
+  depends_on = [
+    aws_iam_role_policy_attachment.node_AmazonEKSWorkerNodePolicy,
+    aws_iam_role_policy_attachment.node_AmazonEKS_CNI_Policy,
+    aws_iam_role_policy_attachment.node_AmazonEC2ContainerRegistryReadOnly,
+  ]
 } 

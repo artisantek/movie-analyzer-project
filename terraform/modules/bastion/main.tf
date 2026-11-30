@@ -23,12 +23,13 @@ resource "aws_iam_instance_profile" "bastion_profile" {
 # Bastion Host EC2
 ############################
 resource "aws_instance" "bastion" {
-  ami                    = var.ami_id
-  instance_type          = var.instance_type
-  subnet_id              = var.subnet_id
-  key_name               = var.ssh_key_name
-  vpc_security_group_ids = [var.sg_id]
-  iam_instance_profile   = aws_iam_instance_profile.bastion_profile.name
+  ami                         = var.ami_id
+  instance_type               = var.instance_type
+  subnet_id                   = var.subnet_id
+  key_name                    = var.ssh_key_name
+  vpc_security_group_ids      = [var.sg_id]
+  iam_instance_profile        = aws_iam_instance_profile.bastion_profile.name
+  user_data_replace_on_change = true
   user_data = templatefile("${path.module}/scripts/setup.sh.tpl", {
     region       = var.region
     cluster_name = var.cluster_name
@@ -46,9 +47,9 @@ resource "aws_iam_policy" "bastion_eks_policy" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid      = "EKSDescribe"
-        Effect   = "Allow"
-        Action   = [
+        Sid    = "EKSDescribe"
+        Effect = "Allow"
+        Action = [
           "eks:DescribeCluster",
           "eks:ListClusters",
           "eks:DescribeClusterVersions"
@@ -56,21 +57,18 @@ resource "aws_iam_policy" "bastion_eks_policy" {
         Resource = "*"
       },
       {
-        Sid      = "OIDCProviderManagement"
-        Effect   = "Allow"
-        Action   = [
-          "iam:CreateOpenIDConnectProvider",
+        Sid    = "OIDCProviderManagement"
+        Effect = "Allow"
+        Action = [
           "iam:GetOpenIDConnectProvider",
-          "iam:ListOpenIDConnectProviders",
-          "iam:TagOpenIDConnectProvider",
-          "iam:DeleteOpenIDConnectProvider"
+          "iam:ListOpenIDConnectProviders"
         ]
         Resource = "*"
       },
       {
-        Sid      = "IRSARoleManagement"
-        Effect   = "Allow"
-        Action   = [
+        Sid    = "IRSARoleManagement"
+        Effect = "Allow"
+        Action = [
           "iam:CreateRole",
           "iam:GetRole",
           "iam:DeleteRole",
@@ -85,12 +83,12 @@ resource "aws_iam_policy" "bastion_eks_policy" {
           "iam:ListAttachedRolePolicies",
           "iam:ListRolePolicies"
         ]
-        Resource = "*"
+        Resource = "arn:aws:iam::*:role/${var.cluster_name}-*"
       },
       {
-        Sid      = "IRSAPolicyManagement"
-        Effect   = "Allow"
-        Action   = [
+        Sid    = "IRSAPolicyManagement"
+        Effect = "Allow"
+        Action = [
           "iam:CreatePolicy",
           "iam:GetPolicy",
           "iam:DeletePolicy",
@@ -98,7 +96,7 @@ resource "aws_iam_policy" "bastion_eks_policy" {
           "iam:CreatePolicyVersion",
           "iam:DeletePolicyVersion"
         ]
-        Resource = "*"
+        Resource = "arn:aws:iam::*:policy/${var.cluster_name}-*"
       }
     ]
   })

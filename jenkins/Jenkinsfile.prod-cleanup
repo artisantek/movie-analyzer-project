@@ -1,0 +1,41 @@
+@Library('sharedlibrary')_
+
+pipeline {
+    agent {
+        label 'agent'
+    }
+
+    parameters {
+        choice(
+            name: 'SERVICE',
+            choices: ['all', 'movie-analyzer-frontend', 'movie-analyzer-backend', 'movie-analyzer-model'],
+            description: 'Service to scale down inactive slot in prod'
+        )
+    }
+
+    stages {
+        stage('Frontend') {
+            when { expression { params.SERVICE in ['all', 'movie-analyzer-frontend'] } }
+            steps {
+                dir('frontend') { gitCheckout('https://github.com/artisantek/project-movie-analyzer-frontend.git', 'master', 'githubCred') }
+                kubernetesEKSHelmBlueGreenCleanup('movie-analyzer-frontend', 'prod', 'frontend/helm')
+            }
+        }
+
+        stage('Backend') {
+            when { expression { params.SERVICE in ['all', 'movie-analyzer-backend'] } }
+            steps {
+                dir('backend') { gitCheckout('https://github.com/artisantek/project-movie-analyzer-backend.git', 'master', 'githubCred') }
+                kubernetesEKSHelmBlueGreenCleanup('movie-analyzer-backend', 'prod', 'backend/helm')
+            }
+        }
+
+        stage('Model') {
+            when { expression { params.SERVICE in ['all', 'movie-analyzer-model'] } }
+            steps {
+                dir('model') { gitCheckout('https://github.com/artisantek/project-movie-analyzer-model.git', 'master', 'githubCred') }
+                kubernetesEKSHelmBlueGreenCleanup('movie-analyzer-model', 'prod', 'model/helm')
+            }
+        }
+    }
+}

@@ -5,7 +5,7 @@
 resource "aws_iam_policy" "eks_read_only" {
   name        = "eks-read-only-access"
   description = "Allows read-only access to EKS cluster information"
-  
+
   policy = jsonencode({
     Version = "2012-10-17",
     Statement = [{
@@ -17,6 +17,6 @@ resource "aws_iam_policy" "eks_read_only" {
       Resource = "*"
     }]
   })
-  
+
   tags = var.tags
 } 

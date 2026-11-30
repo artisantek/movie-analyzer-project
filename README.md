@@ -1,6 +1,6 @@
 # Movie Analyzer Application DevOps Project
 
-This repository contains the infrastructure configuration files and documentation for the **Movie Analyzer** project. The project demonstrates an end-to-end Continuous Integration and Continuous Deployment (CI/CD) pipeline for a full-stack microservices application using Terraform, Jenkins, Helm, AWS EKS, and AWS RDS.
+This repository contains the infrastructure configuration files, centralized production release pipelines, and documentation for the **Movie Analyzer** project. The project demonstrates an end-to-end Continuous Integration and Continuous Deployment (CI/CD) pipeline for a full-stack microservices application using Terraform, Jenkins, Helm, AWS EKS, and AWS RDS.
 
 ## 🏗️ Architecture Overview
 
@@ -8,50 +8,55 @@ The application is split into three microservices that connect to an AWS RDS Pos
 
 <img src="docs/movie-analyzer-rds-dark.png" alt="Movie Analyzer Architecture" width="1000"/>
 
-### Application Repositories
-The application code, Dockerfiles, and Helm charts are maintained in their respective separate repositories:
+### Repositories
 - 🎨 **Frontend (React)**: [project-movie-analyzer-frontend](https://github.com/artisantek/project-movie-analyzer-frontend)
 - ⚙️ **Backend (Spring Boot)**: [project-movie-analyzer-backend](https://github.com/artisantek/project-movie-analyzer-backend)
 - 🤖 **Model (Python/Flask)**: [project-movie-analyzer-model](https://github.com/artisantek/project-movie-analyzer-model)
+- 📚 **Jenkins Shared Library (`movie-reviews` branch)**: [jenkins-sharedlibraries](https://github.com/artisantek/jenkins-sharedlibraries)
 
 ---
 
 ## ☁️ Infrastructure Provisioning (Terraform)
 
-Terraform automates the creation and management of your AWS infrastructure (EKS, Jenkins Master, Jenkins Agent, Bastion, Networking, and RDS).
+Terraform provisions the VPC, NAT Gateway, Bastion host, Jenkins Master & Worker (with SonarQube, Docker, Trivy, `kubectl`, `helm`, AWS CLI), EKS (`1.35` with EKS Access Entries), `eks_addons` (AWS Load Balancer Controller), and RDS PostgreSQL (`15.x`).
 
 1. Ensure you have your AWS CLI credentials configured locally.
-2. Navigate to the `terraform/` folder.
-3. Apply the infrastructure:
+2. Navigate to the `terraform/` folder and apply:
    ```bash
    cd terraform
    terraform init
    terraform plan
    terraform apply -auto-approve
    ```
-*(Note: Ensure the respective Terraform modules in `main.tf` are enabled or disabled depending on whether you are provisioning from scratch.)*
+3. **Accessing the Bastion / Jenkins instances**:
+   - By default, Bastion SSH (`bastion_ingress_cidrs`) is locked down (`[]`). Connect using **AWS SSM Session Manager** (enabled on Bastion, Jenkins Master, and Jenkins Worker), and switch to the `ubuntu` user for preconfigured `kubectl`:
+     ```bash
+     sudo su - ubuntu
+     kubectl get nodes
+     ```
+   - To enable SSH from your IP instead, pass `-var='bastion_ingress_cidrs=["<YOUR_IP>/32"]'`.
+4. **Cost / Environment Options**:
+   - `single_nat_gateway` defaults to `true` for dev cost savings (set `false` for per-AZ NAT HA).
+   - `eks_public_access_cidrs` defaults to `["0.0.0.0/0"]` so Terraform's `helm`/`kubernetes` providers can reach the EKS API during `apply`; restrict it to your IP `/32` when not applying remotely.
 
 ---
 
 ## 🗄️ AWS RDS Database Setup
 
-This project uses **AWS RDS PostgreSQL 15.x** for production-grade persistence.
+This project uses **AWS RDS PostgreSQL 15.x**.
 
 ### 1. Database Configuration
-If provisioned manually or via Terraform, ensure:
-- Instance identifier: `movie-analyzer-db`
+Provisioned via Terraform (`modules/rds`):
+- Instance identifier: `moviereviews-instance` (`${var.db_name}-instance`)
 - Master username: `postgres`
 - Initial database name: `moviereviews`
 - Port: `5432`
 
 ### 2. Initialize Database Schema
-Once your RDS instance is created, get the endpoint (e.g., `movie-analyzer-db.xxxxx.region.rds.amazonaws.com`) and run the initialization script provided in this repository.
+From the Bastion host, connect using the `rds_endpoint` Terraform output and run `database_scripts/init.sql` (which creates `movieuser` and the `moviereviews`, `moviereviews_dev`, and `moviereviews_staging` databases):
 
 ```bash
-# Connect using psql
 psql -h YOUR_RDS_ENDPOINT -U postgres -d moviereviews
-
-# Run the initialization script
 \i database_scripts/init.sql
 ```
 
@@ -59,12 +64,12 @@ psql -h YOUR_RDS_ENDPOINT -U postgres -d moviereviews
 
 ## 🚀 Jenkins CI/CD Setup
 
-Jenkins manages the Multibranch Pipelines for all three microservices. It automates testing, security scanning (Trivy/SonarQube), Docker builds, and Helm deployments to `dev`, `qa`, and `prod` namespaces.
+Jenkins manages the Multibranch Pipelines for all three microservices across `dev`, `staging`, and `prod` namespaces (with Blue-Green deployments in `prod`).
 
 ### 1. Credentials
 Navigate to **Manage Jenkins** > **Credentials** to add:
-- `githubCred`: Username with Password (contains GitHub username and Git Token)
-- `sonarToken`: Secret text (contains SonarQube Token)
+- `githubCred`: Username with Password (GitHub username and PAT)
+- `sonarToken`: Secret text (SonarQube Token)
 
 ### 2. Required Plugins
 Ensure the following plugins are installed via **Manage Jenkins** > **Plugins**:
@@ -72,27 +77,38 @@ Ensure the following plugins are installed via **Manage Jenkins** > **Plugins**:
 - **GitHub Branch Source**
 - **Multibranch Scan Webhook Trigger**
 
-### 3. SonarQube Scanner Configuration
-- Navigate to **Manage Jenkins** > **Tools**.
-- Under **SonarQube Scanner**, add an installation named `sonar-scanner` and select **Install Automatically**.
-- Under **Manage Jenkins** > **System**, configure **SonarQube Servers**:
+### 3. Global Pipeline Shared Library
+Under **Manage Jenkins** > **System** > **Global Pipeline Libraries**, add:
+- **Name**: `sharedlibrary`
+- **Default version**: `movie-reviews`
+- **Retrieval method**: Modern SCM → Git → `https://github.com/artisantek/jenkins-sharedlibraries.git`
+
+### 4. SonarQube Scanner Configuration
+- Under **Manage Jenkins** > **Tools** > **SonarQube Scanner**, add an installation named `sonar-scanner` (**Install Automatically**).
+- Under **Manage Jenkins** > **System** > **SonarQube Servers**:
   - Name: `sonar-server`
-  - URL: `http://<jenkins-agent-public-url>:9000`
+  - URL: `https://<sonarqube_alb_dns_name>` (or custom domain)
   - Token: `sonarToken`
 
-### 4. Multibranch Pipeline Jobs
-Create two separate **Multibranch Pipeline** jobs for *each* microservice repository:
+### 5. Multibranch Pipeline Jobs (Per Microservice)
+Create two **Multibranch Pipeline** jobs for *each* microservice repository:
 
 **PR Pipeline (Quality Gate)**:
 - Branch Sources > GitHub (Discover Pull Requests: *Merging the PR with the target*)
 - Build Configuration > Script Path: `Jenkinsfile.pr`
-- Trigger: Configure Multibranch Webhook (e.g., `token=pr-trigger`)
+- Trigger: Multibranch Webhook (e.g., `token=pr-trigger`)
 
 **Deployment Pipeline**:
-- Branch Sources > GitHub (Discover Branches)
+- Branch Sources > GitHub (Discover Branches: `dev`, `staging`, `master`)
 - Build Configuration > Script Path: `Jenkinsfile`
-- Trigger: Configure Multibranch Webhook (e.g., `token=deploy-trigger`)
+- Trigger: Multibranch Webhook (e.g., `token=deploy-trigger`)
 
-### 5. Webhooks
-In each GitHub repository, set up webhooks pointing to your Jenkins server:
-`http://<jenkins-public-url>/multibranch-webhook-trigger/invoke?token=<your-token>`
+### 6. Production Blue-Green Jobs (One-Time Setup)
+In `prod`, deployments use Blue-Green (`blue`/`green` slots in `helm/values/PROD.yaml`):
+1. **Deploy Inactive Slot (Manual)**: Merging to `master` builds and pushes the image to ECR but skips `prod` deployment. To deploy to the inactive slot in `prod`, trigger the `master` branch job manually via **Build with Parameters** with `DEPLOY_TO_PROD = true`.
+2. **Cutover / Rollback Job**: Create one **Pipeline** job pointing to this repository (`jenkins/Jenkinsfile.prod-cutover`, RBAC-restricted). Select `SERVICE` (`all` or individual release) and `ACTION` (`cutover` to switch traffic to the inactive slot, or `rollback` to revert via `helm rollback`).
+3. **Cleanup Job**: Create one **Pipeline** job pointing to this repository (`jenkins/Jenkinsfile.prod-cleanup`) to scale the old inactive slot down to `replicas=0` after the bake window.
+
+### 7. Webhooks
+In each microservice GitHub repository, point webhooks to your Jenkins ALB URL:
+`https://<jenkins-domain-or-alb-url>/multibranch-webhook-trigger/invoke?token=<your-token>`

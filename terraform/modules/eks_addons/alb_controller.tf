@@ -1,34 +1,29 @@
 ############################################
-# AWS Load Balancer Controller (inside EKS module)
-############################################
-
-# Read cluster info after cluster is created
-
-## Cluster data & providers are defined in cluster.tf and reused here.
-
-############################################
-# IAM setup (OIDC provider, policy, role)
+# AWS Load Balancer Controller (EKS Addon)
 ############################################
 
 data "tls_certificate" "oidc_thumbprint" {
-  url       = aws_eks_cluster.cluster.identity[0].oidc[0].issuer
-  depends_on = [aws_eks_cluster.cluster]
+  url = var.cluster_oidc_issuer_url
 }
 
 resource "aws_iam_openid_connect_provider" "oidc" {
-  url = aws_eks_cluster.cluster.identity[0].oidc[0].issuer
+  url = var.cluster_oidc_issuer_url
 
   client_id_list  = ["sts.amazonaws.com"]
   thumbprint_list = [data.tls_certificate.oidc_thumbprint.certificates[0].sha1_fingerprint]
+
+  tags = var.tags
 }
 
 data "http" "alb_policy" {
-  url = "https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v2.13.3/docs/install/iam_policy.json"
+  url = "https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/${var.alb_controller_policy_version}/docs/install/iam_policy.json"
 }
 
 resource "aws_iam_policy" "alb_controller" {
   name   = "${var.cluster_name}-alb-controller-policy"
   policy = data.http.alb_policy.response_body
+
+  tags = var.tags
 }
 
 resource "aws_iam_role" "alb_sa_role" {
@@ -44,7 +39,7 @@ resource "aws_iam_role" "alb_sa_role" {
       Action = "sts:AssumeRoleWithWebIdentity",
       Condition = {
         StringEquals = {
-          "${replace(aws_eks_cluster.cluster.identity[0].oidc[0].issuer, "https://", "")}:sub" : "system:serviceaccount:kube-system:aws-load-balancer-controller"
+          "${replace(var.cluster_oidc_issuer_url, "https://", "")}:sub" : "system:serviceaccount:kube-system:aws-load-balancer-controller"
         }
       }
     }]
@@ -63,8 +58,6 @@ resource "aws_iam_role_policy_attachment" "alb_attach" {
 ############################################
 
 resource "kubernetes_service_account" "alb_controller_sa" {
-  provider = kubernetes.eks
-
   metadata {
     name      = "aws-load-balancer-controller"
     namespace = "kube-system"
@@ -75,11 +68,10 @@ resource "kubernetes_service_account" "alb_controller_sa" {
 }
 
 resource "helm_release" "alb_controller" {
-  provider = helm.eks
-
   name       = "aws-load-balancer-controller"
   repository = "https://aws.github.io/eks-charts"
   chart      = "aws-load-balancer-controller"
+  version    = var.alb_controller_chart_version
   namespace  = "kube-system"
 
   values = [yamlencode({
@@ -92,5 +84,8 @@ resource "helm_release" "alb_controller" {
     }
   })]
 
-  depends_on = [kubernetes_service_account.alb_controller_sa]
-} 
+  depends_on = [
+    kubernetes_service_account.alb_controller_sa,
+    aws_iam_role_policy_attachment.alb_attach,
+  ]
+}

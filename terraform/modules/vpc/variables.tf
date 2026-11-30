@@ -23,5 +23,11 @@ variable "tags" {
 variable "bastion_ingress_cidrs" {
   description = "List of CIDR blocks allowed to SSH to the bastion host"
   type        = list(string)
-  default     = ["0.0.0.0/0"]
+  default     = []
+}
+
+variable "single_nat_gateway" {
+  description = "Use a single NAT Gateway across all AZs to reduce cost in non-prod environments"
+  type        = bool
+  default     = true
 } 

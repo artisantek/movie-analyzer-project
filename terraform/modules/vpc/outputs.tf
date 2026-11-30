@@ -11,6 +11,12 @@ output "public_subnet_ids" {
 output "private_subnet_ids" {
   description = "List of private subnet IDs"
   value       = [for s in aws_subnet.private : s.id]
+
+  # Ensure NAT Gateways and private route table associations exist before launching private instances/EKS nodes
+  depends_on = [
+    aws_nat_gateway.nat,
+    aws_route_table_association.private,
+  ]
 }
 
 output "data_subnet_ids" {

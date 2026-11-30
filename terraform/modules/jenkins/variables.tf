@@ -29,8 +29,8 @@ variable "worker_sg_id" {
 }
 
 variable "master_instance_type" {
-  type        = string
-  default     = "t3.medium"
+  type    = string
+  default = "t3.medium"
 }
 
 variable "master_ami_id" {
@@ -49,8 +49,8 @@ variable "worker_ami_id" {
 }
 
 variable "tags" {
-  type        = map(string)
-  default     = {}
+  type    = map(string)
+  default = {}
 }
 
 variable "certificate_arn" {

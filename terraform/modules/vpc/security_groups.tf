@@ -12,12 +12,15 @@ resource "aws_security_group" "bastion" {
   description = "Security group for bastion host"
   vpc_id      = aws_vpc.this.id
 
-  ingress {
-    description = "SSH access"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = var.bastion_ingress_cidrs
+  dynamic "ingress" {
+    for_each = length(var.bastion_ingress_cidrs) > 0 ? [1] : []
+    content {
+      description = "SSH access"
+      from_port   = 22
+      to_port     = 22
+      protocol    = "tcp"
+      cidr_blocks = var.bastion_ingress_cidrs
+    }
   }
 
   egress {
@@ -133,6 +136,16 @@ resource "aws_security_group" "jenkins_master" {
   tags = merge(var.tags, { Name = "jenkins-master-sg" })
 }
 
+resource "aws_security_group_rule" "jenkins_worker_to_master_jnlp" {
+  type                     = "ingress"
+  from_port                = 50000
+  to_port                  = 50000
+  protocol                 = "tcp"
+  source_security_group_id = aws_security_group.jenkins_worker.id
+  security_group_id        = aws_security_group.jenkins_master.id
+  description              = "Jenkins JNLP agent traffic from workers"
+}
+
 ############################
 # Jenkins Worker SG
 ############################
@@ -229,7 +242,7 @@ resource "aws_security_group" "rds" {
     from_port   = 5432
     to_port     = 5432
     protocol    = "tcp"
-    cidr_blocks = ["10.0.101.0/24", "10.0.102.0/24"]
+    cidr_blocks = local.private_subnet_cidrs
     description = "Postgres access from private subnets"
   }
 

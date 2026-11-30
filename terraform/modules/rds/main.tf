@@ -16,10 +16,10 @@ resource "aws_db_subnet_group" "this" {
 ############################
 
 resource "aws_db_instance" "this" {
-  identifier = "${var.db_name}-instance"
+  identifier        = "${var.db_name}-instance"
   engine            = "postgres"
   engine_version    = var.engine_version
-  instance_class    = "db.t4g.micro"   # free tier eligible
+  instance_class    = "db.t4g.micro" # free tier eligible
   allocated_storage = 20
   storage_type      = "gp2"
 
@@ -30,9 +30,9 @@ resource "aws_db_instance" "this" {
   db_subnet_group_name   = aws_db_subnet_group.this.name
   vpc_security_group_ids = [var.db_sg_id]
 
-  multi_az               = false
-  publicly_accessible    = false
-  skip_final_snapshot    = true
+  multi_az            = false
+  publicly_accessible = false
+  skip_final_snapshot = true
 
   tags = merge(var.tags, {
     Name = var.db_name

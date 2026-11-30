@@ -20,21 +20,21 @@ variable "tags" {
   description = "Common tags to apply to all resources"
   type        = map(string)
   default = {
-    Terraform = "true"
+    Terraform   = "true"
     Environment = "dev"
   }
 }
 
 variable "jenkins_master_ami" {
-  description = "AMI ID to use for Jenkins master EC2 instance"
+  description = "Optional AMI ID override for Jenkins master EC2 instance (defaults to latest Ubuntu 24.04 LTS)"
   type        = string
-  default     = "ami-01a00762f46d584a1"
+  default     = null
 }
 
 variable "jenkins_worker_ami" {
-  description = "AMI ID to use for Jenkins worker EC2 instance"
+  description = "Optional AMI ID override for Jenkins worker EC2 instance (defaults to latest Ubuntu 24.04 LTS)"
   type        = string
-  default     = "ami-01a00762f46d584a1"
+  default     = null
 }
 
 variable "jenkins_acm_cert_arn" {
@@ -44,9 +44,9 @@ variable "jenkins_acm_cert_arn" {
 }
 
 variable "bastion_ami" {
-  description = "AMI to use for the bastion host"
+  description = "Optional AMI ID override for the bastion host (defaults to latest Ubuntu 24.04 LTS)"
   type        = string
-  default     = "ami-01a00762f46d584a1"
+  default     = null
 }
 
 variable "bastion_ssh_key_name" {
@@ -59,4 +59,22 @@ variable "db_name" {
   description = "Name of the database"
   type        = string
   default     = "moviereviews"
+}
+
+variable "bastion_ingress_cidrs" {
+  description = "CIDR blocks allowed to SSH to the bastion host (leave empty to rely on AWS SSM Session Manager)"
+  type        = list(string)
+  default     = []
+}
+
+variable "eks_public_access_cidrs" {
+  description = "CIDR blocks allowed to reach the public EKS API endpoint (restrict to your IP/32 in production)"
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+}
+
+variable "single_nat_gateway" {
+  description = "Use a single NAT Gateway across all AZs to minimize cost in non-prod environments"
+  type        = bool
+  default     = true
 }
