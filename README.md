@@ -129,7 +129,7 @@ Create two **Multibranch Pipeline** jobs for *each* microservice repository:
 ### 7. Production Blue-Green Jobs (One-Time Setup)
 In `prod`, deployments use Blue-Green (`blue`/`green` slots in `helm/values/PROD.yaml`). See [jenkins/README.md](jenkins/README.md) for the release runbook:
 
-1. **Deploy Inactive Slot (Manual)**: Merging to `master` builds and pushes the image to ECR without deploying to `prod`. To deploy to the inactive slot, open the microservice's Deployment Pipeline → `master` → **Build with Parameters** → `DEPLOY_TO_PROD = true`.
+1. **Deploy Inactive Slot (Manual)**: Merging to `master` automatically builds and pushes the release image tag to ECR without deploying to `prod`. To deploy that image to the inactive slot, open the microservice's Deployment Pipeline → `master` → **Build with Parameters** → check `DEPLOY_TO_PROD = true` and enter `PROD_IMAGE` (either the ECR tag like `master-abc1234-5` or full `repo:tag`; if left blank, it builds and deploys the current commit).
 2. **Prod Cutover / Rollback Job**:
    - **New Item** → Name: `prod-cutover` → Type: **Pipeline**
    - **Pipeline > Definition**: `Pipeline script from SCM` → **SCM**: `Git`

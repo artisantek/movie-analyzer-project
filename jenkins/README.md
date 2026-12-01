@@ -21,7 +21,7 @@ Create two **Pipeline** jobs in Jenkins (**New Item > Pipeline** → **Definitio
 
 ## Release Flow
 
-1. **Deploy Inactive Slot**: Trigger the service's `master` pipeline manually (**Build with Parameters** → `DEPLOY_TO_PROD = true`). The live slot stays untouched.
+1. **Deploy Inactive Slot**: Merging to `master` builds and pushes the ECR image. Trigger `master` manually (**Build with Parameters** → `DEPLOY_TO_PROD = true` and `PROD_IMAGE = <tag or repo:tag>`) to deploy that exact image without rebuilding. The live slot stays untouched.
 2. **Verify**: Confirm pods are `Ready` (`kubectl get pods -n prod`).
 3. **Cutover**: Run `Jenkinsfile.prod-cutover` with `ACTION = cutover` to shift live traffic.
 4. **Bake & Rollback**: Monitor for 30–60 minutes; if needed, re-run `Jenkinsfile.prod-cutover` with `ACTION = rollback`.
