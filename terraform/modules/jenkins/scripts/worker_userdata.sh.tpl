@@ -15,8 +15,8 @@ for i in $(seq 1 30); do
   sleep 10
 done
 
-# Install Java
-apt-get install -y openjdk-21-jre
+# Install Java (JDK) & Maven
+apt-get install -y openjdk-21-jdk maven
 
 # Install Docker
 apt-get install -y docker.io
